@@ -94,17 +94,29 @@ export function FloatPlanner({
   });
   const [guest, setGuest] = useState(false);
   const [edits, setEdits] = useState(0);
-  const [shareState, setShareState] = useState<"idle" | "copied" | "failed">("idle");
+  const [shareState, setShareState] = useState<"idle" | "copied" | "manual" | "failed">("idle");
   const [summaryStatus, setSummaryStatus] = useState("");
   const { start, end } = periodRange(period);
   const today = toIsoDate(new Date());
 
-  // Guest mode: restore numbers kept in this browser (after hydration, never on the server).
+  // The current URL is authoritative: shared data wins, otherwise restore guest data or the sample.
   useEffect(() => {
+    if (shared) {
+      const fromLink = decodeFloatShare(shared);
+      setGuest(false);
+      setStore(fromLink ? withIds(fromLink) : sample());
+      setEdits(0);
+      return;
+    }
     const kept = readGuest();
-    if (!kept || shared) return;
-    setGuest(true);
-    setStore(withIds(kept));
+    if (kept) {
+      setGuest(true);
+      setStore(withIds(kept));
+    } else {
+      setGuest(false);
+      setStore(sample());
+    }
+    setEdits(0);
   }, [shared]);
 
   useEffect(() => {
@@ -133,8 +145,17 @@ export function FloatPlanner({
       }
       await navigator.clipboard.writeText(url);
       setShareState("copied");
-    } catch {
-      setShareState("failed");
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") {
+        setShareState("idle");
+        return;
+      }
+      try {
+        window.prompt("Copy this Float link", url);
+        setShareState("manual");
+      } catch {
+        setShareState("failed");
+      }
     }
   }
 
@@ -186,7 +207,12 @@ export function FloatPlanner({
       await navigator.clipboard.writeText(summaryText);
       setSummaryStatus("Summary copied");
     } catch {
-      setSummaryStatus("Copy unavailable in this browser");
+      try {
+        window.prompt("Copy this summary", summaryText);
+        setSummaryStatus("Copy the summary from the prompt.");
+      } catch {
+        setSummaryStatus("Copy unavailable in this browser");
+      }
     }
   }
 
@@ -304,6 +330,11 @@ export function FloatPlanner({
             Share links contain your income, bills and BNPL figures. Base64 is not encryption.
             Anyone with the link can read them, copy or forward it; opened links may be logged.
           </p>
+          {shareState === "manual" ? (
+            <p role="status" className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
+              Copy the link from the prompt.
+            </p>
+          ) : null}
           {shareState === "failed" ? (
             <p
               className="status-error mx-auto mt-2 max-w-md rounded-md border px-3 py-2 text-sm"

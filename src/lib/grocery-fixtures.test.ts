@@ -150,3 +150,34 @@ test("Grocery remains usable when storage reads and writes throw", () => {
   assert.deepEqual(session.checks, { "easy-week": ["easy-week:Onions"] });
   assert.deepEqual(groceryOutput(2), fixture.sizes.find((row) => row.size === 2)?.packs);
 });
+
+test("Grocery selected pack follows route query changes after browser navigation", () => {
+  const routeEffect = effects.find(
+    (effect) => effect.includes("initialPack") && effect.includes("setPackId"),
+  );
+  assert.ok(routeEffect, "a route-pack effect must restore the requested pack");
+  assert.match(routeEffect, /GROCERY_PACK_IDS\.includes\(initialPack\)/);
+  assert.ok(file.getText().includes("}, [initialPack]);"));
+});
+
+test("Grocery copy and share actions offer a manual fallback when browser APIs fail", () => {
+  const source = file.getText();
+  const copyIndex = source.indexOf("Copy list");
+  const shareIndex = source.indexOf("Share list");
+  assert.notEqual(copyIndex, -1, "the Copy list action must exist");
+  assert.notEqual(shareIndex, -1, "the Share list action must exist");
+
+  const copyStart = source.lastIndexOf("<Button", copyIndex);
+  const copyEnd = source.indexOf("</Button>", copyIndex);
+  const copyButton = source.slice(copyStart, copyEnd + "</Button>".length);
+  assert.ok(copyButton.includes('window.prompt("Copy this list", text)'));
+  assert.ok(copyButton.includes('setCopyStatus("Copy the list from the prompt.")'));
+
+  const shareStart = source.lastIndexOf("<Button", shareIndex);
+  const shareEnd = source.indexOf("</Button>", shareIndex);
+  const shareButton = source.slice(shareStart, shareEnd + "</Button>".length);
+  assert.ok(shareButton.includes("navigator.share"));
+  assert.ok(shareButton.includes('error.name === "AbortError"'));
+  assert.ok(shareButton.includes('window.prompt("Copy this list", text)'));
+  assert.ok(shareButton.includes("Copy the list from the prompt."));
+});

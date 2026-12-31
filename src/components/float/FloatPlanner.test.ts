@@ -123,3 +123,47 @@ test("Float share dialog keeps its actions and content usable on narrow screens"
   assert.match(contentClasses, /max-h-\[calc\(100dvh-2rem\)\]/);
   assert.match(contentClasses, /overflow-y-auto/);
 });
+
+test("Float applies shared URL changes and restores guest or sample state", () => {
+  const routeEffect = sourceText.match(/useEffect\(\(\) => \{([\s\S]*?)\}, \[shared\]\);/);
+  assert.ok(routeEffect, "Float must reconcile data when the share query changes");
+  const body = routeEffect[1] ?? "";
+  assert.ok(body.includes("decodeFloatShare(shared)"));
+  assert.ok(body.includes("setStore(fromLink ? withIds(fromLink) : sample())"));
+  assert.ok(body.includes("readGuest()"));
+  assert.ok(body.includes("setStore(sample())"));
+  assert.ok(body.includes("setGuest(false)"));
+});
+
+test("Float persists new guest data only after the explicit guest opt-in", () => {
+  const startGuest = findFunction("startGuest");
+  assert.ok(startGuest, "guest persistence must have an explicit opt-in handler");
+  assert.match(startGuest.getText(sourceFile), /saveGuest\(strip\(store\)\)/);
+  assert.match(startGuest.getText(sourceFile), /setGuest\(true\)/);
+
+  const optInButton = sourceText.match(
+    /<Button[\s\S]*?onClick=\{startGuest\}[\s\S]*?Keep my numbers as a guest[\s\S]*?<\/Button>/,
+  );
+  assert.ok(optInButton, "the opt-in handler must be attached to the clearly labelled user action");
+
+  const persistenceEffect = sourceText.match(
+    /useEffect\(\(\) => \{\s*if \(guest\) saveGuest\(strip\(store\)\);\s*\}, \[guest, store\]\);/,
+  );
+  assert.ok(persistenceEffect, "changes should persist only while guest mode is enabled");
+});
+test("Float copy and share actions provide manual fallbacks without bypassing confirmation", () => {
+  const share = findFunction("share");
+  const copySummary = findFunction("copySummary");
+  assert.ok(share, "the confirmed share handler must exist");
+  assert.ok(copySummary, "the summary copy handler must exist");
+
+  const shareText = share.getText(sourceFile);
+  assert.ok(shareText.includes('error.name === "AbortError"'));
+  assert.ok(shareText.includes('window.prompt("Copy this Float link", url)'));
+  assert.ok(shareText.includes('setShareState("manual")'));
+  assert.ok(sourceText.includes('shareState === "manual"'));
+
+  const summaryText = copySummary.getText(sourceFile);
+  assert.ok(summaryText.includes('window.prompt("Copy this summary", summaryText)'));
+  assert.ok(summaryText.includes("Copy the summary from the prompt."));
+});

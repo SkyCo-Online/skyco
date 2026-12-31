@@ -324,7 +324,12 @@ export function GroceryPackPreview({ initialPack }: { initialPack?: string } = {
             await navigator.clipboard.writeText(text);
             setCopyStatus("List copied");
           } catch {
-            setCopyStatus("Copy unavailable in this browser");
+            try {
+              window.prompt("Copy this list", text);
+              setCopyStatus("Copy the list from the prompt.");
+            } catch {
+              setCopyStatus("Copy unavailable in this browser");
+            }
           }
         }}
         className="no-print mt-3 min-h-11"
@@ -358,11 +363,16 @@ export function GroceryPackPreview({ initialPack }: { initialPack?: string } = {
               setCopyStatus("List copied");
             }
           } catch (error) {
-            setCopyStatus(
-              error instanceof Error && error.name === "AbortError"
-                ? "Sharing cancelled"
-                : "Sharing unavailable in this browser",
-            );
+            if (error instanceof Error && error.name === "AbortError") {
+              setCopyStatus("Sharing cancelled");
+              return;
+            }
+            try {
+              window.prompt("Copy this list", text);
+              setCopyStatus("Sharing unavailable. Copy the list from the prompt.");
+            } catch {
+              setCopyStatus("Sharing unavailable in this browser");
+            }
           }
         }}
       >

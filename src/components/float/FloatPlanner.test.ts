@@ -158,12 +158,12 @@ test("Float copy and share actions provide manual fallbacks without bypassing co
   assert.ok(copySummary, "the summary copy handler must exist");
 
   const shareText = share.getText(sourceFile);
-  assert.match(shareText, /error\\.name === "AbortError"/);
-  assert.match(shareText, /window\\.prompt\\("Copy this Float link", url\\)/);
-  assert.match(shareText, /setShareState\\("manual"\\)/);
-  assert.match(sourceText, /shareState === "manual"/);
+  assert.ok(shareText.includes('error.name === "AbortError"'));
+  assert.ok(shareText.includes('window.prompt("Copy this Float link", url)'));
+  assert.ok(shareText.includes('setShareState("manual")'));
+  assert.ok(sourceText.includes('shareState === "manual"'));
 
   const summaryText = copySummary.getText(sourceFile);
-  assert.match(summaryText, /window\\.prompt\\("Copy this summary", summaryText\\)/);
-  assert.match(summaryText, /Copy the summary from the prompt\\./);
+  assert.ok(summaryText.includes('window.prompt("Copy this summary", summaryText)'));
+  assert.ok(summaryText.includes("Copy the summary from the prompt."));
 });

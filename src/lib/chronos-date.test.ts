@@ -31,3 +31,17 @@ test("Chronos follows route date changes after browser navigation", () => {
   );
   assert.match(routeDateEffect[1] ?? "", /setHydrated\(true\)/);
 });
+
+test("Chronos Copy link falls back to a selectable prompt when clipboard is unavailable", () => {
+  const labelIndex = chronosComponent.indexOf("Copy link");
+  assert.notEqual(labelIndex, -1, "the Copy link action must exist");
+  const buttonStart = chronosComponent.lastIndexOf("<Button", labelIndex);
+  const buttonEnd = chronosComponent.indexOf("</Button>", labelIndex);
+  assert.ok(buttonStart >= 0 && buttonEnd > buttonStart, "the Copy link button must be complete");
+
+  const button = chronosComponent.slice(buttonStart, buttonEnd + "</Button>".length);
+  assert.ok(button.includes("navigator.clipboard.writeText(url)"));
+  assert.ok(button.includes('window.prompt("Copy this link", url)'));
+  assert.ok(button.includes('setCopyStatus("Copy the link from the prompt.")'));
+  assert.ok(button.includes('setCopyStatus("Copy unavailable in this browser.")'));
+});

@@ -177,7 +177,7 @@ test("Grocery copy and share actions offer a manual fallback when browser APIs f
   const shareEnd = source.indexOf("</Button>", shareIndex);
   const shareButton = source.slice(shareStart, shareEnd + "</Button>".length);
   assert.ok(shareButton.includes("navigator.share"));
-  assert.ok(shareButton.includes("error.name === \"AbortError\""));
+  assert.ok(shareButton.includes('error.name === "AbortError"'));
   assert.ok(shareButton.includes('window.prompt("Copy this list", text)'));
   assert.ok(shareButton.includes("Copy the list from the prompt."));
 });

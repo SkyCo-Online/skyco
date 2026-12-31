@@ -151,3 +151,19 @@ test("Float persists new guest data only after the explicit guest opt-in", () =>
   );
   assert.ok(persistenceEffect, "changes should persist only while guest mode is enabled");
 });
+test("Float copy and share actions provide manual fallbacks without bypassing confirmation", () => {
+  const share = findFunction("share");
+  const copySummary = findFunction("copySummary");
+  assert.ok(share, "the confirmed share handler must exist");
+  assert.ok(copySummary, "the summary copy handler must exist");
+
+  const shareText = share.getText(sourceFile);
+  assert.match(shareText, /error\\.name === "AbortError"/);
+  assert.match(shareText, /window\\.prompt\\("Copy this Float link", url\\)/);
+  assert.match(shareText, /setShareState\\("manual"\\)/);
+  assert.match(sourceText, /shareState === "manual"/);
+
+  const summaryText = copySummary.getText(sourceFile);
+  assert.match(summaryText, /window\\.prompt\\("Copy this summary", summaryText\\)/);
+  assert.match(summaryText, /Copy the summary from the prompt\\./);
+});

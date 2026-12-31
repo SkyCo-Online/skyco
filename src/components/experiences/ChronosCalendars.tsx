@@ -267,11 +267,17 @@ export function ChronosCalendars({
           className="min-h-12"
           disabled={!dateIsValid}
           onClick={async () => {
+            const url = `https://skyco.online/chronos?date=${value}`;
             try {
-              await navigator.clipboard.writeText(`https://skyco.online/chronos?date=${value}`);
+              await navigator.clipboard.writeText(url);
               setCopyStatus("Link copied");
             } catch {
-              setCopyStatus("Copy unavailable in this browser.");
+              try {
+                window.prompt("Copy this link", url);
+                setCopyStatus("Copy the link from the prompt.");
+              } catch {
+                setCopyStatus("Copy unavailable in this browser.");
+              }
             }
           }}
         >
